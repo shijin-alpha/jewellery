@@ -6,6 +6,30 @@ import ImportCustomersModal from '../components/ImportCustomersModal'
 
 const emptyForm = { name: '', phone: '', status: 'active' }
 
+function ConfirmModal({ message, onConfirm, onCancel }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mx-auto mb-4">
+          <Trash2 size={22} className="text-red-500" />
+        </div>
+        <h3 className="text-center font-bold text-gray-800 text-base mb-1">Delete Customer</h3>
+        <p className="text-center text-sm text-gray-500 mb-6">{message}</p>
+        <div className="flex gap-3">
+          <button onClick={onCancel}
+            className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+            Cancel
+          </button>
+          <button onClick={onConfirm}
+            className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-semibold transition-colors">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function CustomerModal({ customer, onClose, onSaved }) {
   const [form, setForm] = useState(customer || emptyForm)
   const [loading, setLoading] = useState(false)
@@ -76,6 +100,7 @@ export default function CustomersPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [modal, setModal] = useState(null) // null | 'add' | customer object
   const [showImport, setShowImport] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null) // null | { id, name }
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true)
@@ -92,7 +117,12 @@ export default function CustomersPage() {
   useEffect(() => { fetchCustomers() }, [fetchCustomers])
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return
+    setConfirmDelete({ id, name })
+  }
+
+  const confirmDeleteAction = async () => {
+    const { id } = confirmDelete
+    setConfirmDelete(null)
     try {
       await api.delete(`/customers/${id}`)
       toast.success('Customer deleted')
@@ -213,6 +243,14 @@ export default function CustomersPage() {
         <ImportCustomersModal
           onClose={() => setShowImport(false)}
           onImported={() => { setShowImport(false); fetchCustomers() }}
+        />
+      )}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message={`Delete "${confirmDelete.name}"? This cannot be undone.`}
+          onConfirm={confirmDeleteAction}
+          onCancel={() => setConfirmDelete(null)}
         />
       )}
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import toast from 'react-hot-toast'
-import { Megaphone, Plus, Trash2, Eye, Users, Calendar } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Eye, Users, Calendar, X } from 'lucide-react'
 
 const typeColors = {
   GoldRate:  'bg-yellow-100 text-yellow-700',
@@ -15,6 +15,30 @@ const statusColors = {
   sent:      'bg-green-100 text-green-700',
   scheduled: 'bg-blue-100 text-blue-700',
   draft:     'bg-gray-100 text-gray-600',
+}
+
+function ConfirmModal({ message, onConfirm, onCancel }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mx-auto mb-4">
+          <Trash2 size={22} className="text-red-500" />
+        </div>
+        <h3 className="text-center font-bold text-gray-800 text-base mb-1">Delete Campaign</h3>
+        <p className="text-center text-sm text-gray-500 mb-6">{message}</p>
+        <div className="flex gap-3">
+          <button onClick={onCancel}
+            className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+            Cancel
+          </button>
+          <button onClick={onConfirm}
+            className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-semibold transition-colors">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function CampaignDetailModal({ campaign, onClose }) {
@@ -39,7 +63,7 @@ function CampaignDetailModal({ campaign, onClose }) {
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[campaign.status]}`}>{campaign.status}</span>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500">✕</button>
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500"><X size={18} /></button>
         </div>
         <div className="overflow-y-auto flex-1 p-6 space-y-4">
           {campaign.posterImage && (
@@ -95,6 +119,7 @@ export default function CampaignsPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [selected, setSelected] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null) // null | { id, name }
 
   const fetchCampaigns = useCallback(async () => {
     setLoading(true)
@@ -111,7 +136,12 @@ export default function CampaignsPage() {
   useEffect(() => { fetchCampaigns() }, [fetchCampaigns])
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete campaign "${name}"?`)) return
+    setConfirmDelete({ id, name })
+  }
+
+  const confirmDeleteAction = async () => {
+    const { id } = confirmDelete
+    setConfirmDelete(null)
     try {
       await api.delete(`/campaigns/${id}`)
       toast.success('Campaign deleted')
@@ -207,6 +237,14 @@ export default function CampaignsPage() {
       </div>
 
       {selected && <CampaignDetailModal campaign={selected} onClose={() => setSelected(null)} />}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message={`Delete "${confirmDelete.name}"? This cannot be undone.`}
+          onConfirm={confirmDeleteAction}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      )}
     </div>
   )
 }
